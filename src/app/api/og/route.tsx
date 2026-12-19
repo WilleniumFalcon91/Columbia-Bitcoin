@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-export const runtime = "edge";
-
 const SECTION_COLORS: Record<string, string> = {
   learn: "#fb923c",
   philosophy: "#a78bfa",

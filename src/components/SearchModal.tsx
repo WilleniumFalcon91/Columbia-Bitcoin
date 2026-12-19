@@ -38,34 +38,36 @@ type Props = {
   openSource?: "keyboard" | "click";
 };
 
+// Built lazily on first search, then shared by every open of the modal
+let fuse: Fuse<SearchEntry> | null = null;
+function getFuse(): Fuse<SearchEntry> {
+  if (!fuse) fuse = new Fuse(SEARCH_INDEX, FUSE_OPTIONS);
+  return fuse;
+}
+
 export default function SearchModal({ open, onClose, openSource = "click" }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQueryState] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
-  const fuseRef = useRef<Fuse<SearchEntry> | null>(null);
   const queryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTrackedQueryRef = useRef("");
   const router = useRouter();
 
-  const getFuse = useMemo(() => () => {
-    if (!fuseRef.current) fuseRef.current = new Fuse(SEARCH_INDEX, FUSE_OPTIONS);
-    return fuseRef.current;
+  // Changing the query always resets the keyboard selection
+  const setQuery = useCallback((value: string) => {
+    setQueryState(value);
+    setSelectedIndex(-1);
   }, []);
 
-  const results: SearchEntry[] = query.trim().length > 0
-    ? getFuse().search(query).slice(0, 8).map((r) => r.item)
-    : [];
+  const results: SearchEntry[] = useMemo(
+    () => (query.trim().length > 0 ? getFuse().search(query).slice(0, 8).map((r) => r.item) : []),
+    [query],
+  );
 
   const handleClose = useCallback(() => {
     setQuery("");
-    setSelectedIndex(-1);
     onClose();
-  }, [onClose]);
-
-  // Reset selection when query changes
-  useEffect(() => {
-    setSelectedIndex(-1);
-  }, [query]);
+  }, [onClose, setQuery]);
 
   // Focus input and track modal open
   useEffect(() => {
@@ -133,7 +135,7 @@ export default function SearchModal({ open, onClose, openSource = "click" }: Pro
               queryTimerRef.current = setTimeout(() => {
                 if (newVal.trim().length > 1 && newVal !== lastTrackedQueryRef.current) {
                   lastTrackedQueryRef.current = newVal;
-                  const count = fuseRef.current ? fuseRef.current.search(newVal).slice(0, 8).length : 0;
+                  const count = getFuse().search(newVal).slice(0, 8).length;
                   trackSearchQuery({ query: newVal, result_count: count });
                 }
               }, 600);

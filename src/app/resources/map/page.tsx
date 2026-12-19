@@ -1,22 +1,10 @@
 import type { Metadata } from "next";
-import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ResourcesBreadcrumb from "@/components/ResourcesBreadcrumb";
 import RelatedPages from "@/components/RelatedPages";
+import { LazyBitcoinMap } from "@/components/LazyMaps";
 
-// Leaflet requires window — skip SSR entirely for the map component
-const BitcoinMap = dynamic(() => import("@/components/BitcoinMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[420px] sm:h-[560px] lg:h-[640px] rounded-2xl border border-border bg-muted flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 rounded-full border-[3px] border-primary border-t-transparent animate-spin" />
-        <p className="text-sm text-muted-foreground">Loading map…</p>
-      </div>
-    </div>
-  ),
-});
 
 export const metadata: Metadata = {
   title: "Bitcoin Map — Columbia, SC",
@@ -64,7 +52,7 @@ export default function MapPage() {
               </p>
             </div>
 
-            <BitcoinMap />
+            <LazyBitcoinMap />
           </div>
         </section>
 

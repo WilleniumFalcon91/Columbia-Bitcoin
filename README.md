@@ -14,7 +14,7 @@ Columbia Bitcoin is a grassroots community meetup held monthly at Savage Craft A
 
 ## Tech Stack
 
-- **Framework**: [Next.js 14](https://nextjs.org) (App Router)
+- **Framework**: [Next.js 16](https://nextjs.org) (App Router)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com)
 - **Icons**: [Lucide React](https://lucide.dev)
 - **QR Codes**: [qrcode.react](https://github.com/zpao/qrcode.react)

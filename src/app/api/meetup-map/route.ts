@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
+import { SITE_ORIGIN } from "@/lib/site";
 
 export const revalidate = 21600; // 6-hour cache — meetup data changes slowly
+const CACHE_SECONDS = 21600;
 
-const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.com";
 
 const API_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -11,6 +13,8 @@ const API_HEADERS = {
   "Access-Control-Allow-Methods": "GET",
   "Cross-Origin-Resource-Policy": "same-origin",
 } as const;
+
+const BTCMAP_AREAS_URL = "https://api.btcmap.org/v2/areas";
 
 export type MeetupGroup = {
   id: string;
@@ -81,50 +85,56 @@ type BtcMapArea = {
   deleted_at?: string | null;
 };
 
+// Fetches and condenses BTCMap's community areas. Throws on any failure so
+// that errors are never cached.
+async function fetchCommunityGroups(): Promise<MeetupGroup[]> {
+  // The raw areas list is ~9 MB, over Next's 2 MB data-cache limit, so the
+  // fetch itself is not cached; the condensed result (~150 KB) is, below.
+  const res = await fetch(BTCMAP_AREAS_URL, {
+    signal: AbortSignal.timeout(25_000),
+    cache:  "no-store",
+  });
+  if (!res.ok) throw new Error(`BTCMap API returned ${res.status}`);
+
+  const areas = await res.json() as BtcMapArea[];
+  const groups: MeetupGroup[] = [];
+
+  for (const area of areas) {
+    // Skip deleted and non-community areas
+    if (area.deleted_at) continue;
+    if (area.tags.type !== "community") continue;
+
+    const name = area.tags.name;
+    if (!name) continue;
+
+    const center = centroid(area.tags.geo_json ?? null);
+    if (!center) continue;
+
+    groups.push({
+      id:         area.id,
+      name,
+      lat:        center.lat,
+      lng:        center.lng,
+      website:    area.tags["contact:website"] ?? area.tags.website ?? null,
+      btcmapUrl:  `https://btcmap.org/community/${area.id}`,
+    });
+  }
+
+  if (groups.length === 0) throw new Error("BTCMap returned no community areas");
+  return groups;
+}
+
+const getCommunityGroups = unstable_cache(fetchCommunityGroups, ["meetup-map-groups"], {
+  revalidate: CACHE_SECONDS,
+});
+
 export async function GET() {
   try {
-    const res = await fetch("https://api.btcmap.org/v2/areas", {
-      signal: AbortSignal.timeout(25_000),
-      next:   { revalidate: 21600 },
-    });
-
-    if (!res.ok) {
-      console.warn(`[meetup-map] BTCMap API returned ${res.status} — using fallback`);
-      return NextResponse.json({ groups: FALLBACK_GROUPS }, { headers: API_HEADERS });
-    }
-
-    const areas = await res.json() as BtcMapArea[];
-    const groups: MeetupGroup[] = [];
-
-    for (const area of areas) {
-      // Skip deleted and non-community areas
-      if (area.deleted_at) continue;
-      if (area.tags.type !== "community") continue;
-
-      const name = area.tags.name;
-      if (!name) continue;
-
-      const center = centroid(area.tags.geo_json ?? null);
-      if (!center) continue;
-
-      groups.push({
-        id:         area.id,
-        name,
-        lat:        center.lat,
-        lng:        center.lng,
-        website:    area.tags["contact:website"] ?? area.tags.website ?? null,
-        btcmapUrl:  `https://btcmap.org/community/${area.id}`,
-      });
-    }
-
-    if (groups.length === 0) {
-      return NextResponse.json({ groups: FALLBACK_GROUPS }, { headers: API_HEADERS });
-    }
-
+    const groups = await getCommunityGroups();
     return NextResponse.json({ groups }, {
       headers: {
         ...API_HEADERS,
-        "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400",
+        "Cache-Control": `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=86400`,
       },
     });
   } catch (err) {

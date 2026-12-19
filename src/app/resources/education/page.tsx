@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import ResourcesSection from "@/components/ResourcesSection";
 import ResourcesBreadcrumb from "@/components/ResourcesBreadcrumb";
 import RelatedPages from "@/components/RelatedPages";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Bitcoin Education Resources",
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
   },
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org";
+const siteUrl = SITE_URL;
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -36,7 +38,7 @@ const breadcrumbSchema = {
 export default function EducationPage() {
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }} />
       <Navbar />
       <ResourcesBreadcrumb />
         <ResourcesSection />

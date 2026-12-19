@@ -5,6 +5,8 @@ import ResourcesBreadcrumb from "@/components/ResourcesBreadcrumb";
 import RelatedPages from "@/components/RelatedPages";
 import GlossaryContent from "@/components/GlossaryContent";
 import { TERMS } from "@/lib/glossaryTerms";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Bitcoin Glossary — 36 Terms Explained",
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
   },
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org";
+const siteUrl = SITE_URL;
 
 const faqSchema = {
   "@context": "https://schema.org",
@@ -63,11 +65,11 @@ export default function GlossaryPage() {
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
       <Navbar />
       <ResourcesBreadcrumb />

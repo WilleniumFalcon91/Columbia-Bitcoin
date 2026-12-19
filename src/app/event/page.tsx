@@ -4,6 +4,7 @@ import EventSection from "@/components/EventSection";
 import RelatedPages from "@/components/RelatedPages";
 import Footer from "@/components/Footer";
 import { fetchLumaEvent } from "@/lib/luma";
+import { buildEventJsonLd, serializeJsonLd } from "@/lib/jsonLd";
 
 export const revalidate = 3600;
 
@@ -56,53 +57,19 @@ const faqSchema = {
 export default async function EventPage() {
   const event = await fetchLumaEvent();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: event.title,
-    description: event.description,
-    url: event.url,
-    startDate: event.startDateISO,
-    location: {
-      "@type": "Place",
-      name: event.locationName,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "430 Center St",
-        addressLocality: "West Columbia",
-        addressRegion: "SC",
-        postalCode: "29169",
-        addressCountry: "US",
-      },
-    },
-    organizer: {
-      "@type": "Organization",
-      name: "Columbia, SC Bitcoin",
-      url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org",
-    },
-    image: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org"}/api/og?title=${encodeURIComponent(event.title)}`,
-    endDate: new Date(new Date(event.startDateISO).getTime() + 2 * 60 * 60 * 1000).toISOString(),
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url: event.url,
-    },
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    isAccessibleForFree: true,
-  };
+  const jsonLd = buildEventJsonLd(event);
 
   return (
     <main>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+      )}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqSchema) }}
       />
       <Navbar />
       <div className="pt-16">

@@ -11,8 +11,10 @@ import {
 import SearchModal from "@/components/SearchModal";
 import { RESOURCES_GROUPS } from "@/lib/resources";
 
-const COINGECKO_URL =
-  "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true";
+// Proxied through our own route so the CDN caches it and visitors don't each hit CoinGecko
+const BITCOIN_PRICE_URL = "/api/bitcoin-price";
+
+type BitcoinPriceResponse = { bitcoin?: { usd?: number; usd_24h_change?: number } };
 
 function useBitcoinPrice() {
   const [price, setPrice] = useState<number | null>(null);
@@ -21,11 +23,12 @@ function useBitcoinPrice() {
   useEffect(() => {
     const fetchPrice = async () => {
       try {
-        const res = await fetch(COINGECKO_URL, { priority: "low" } as RequestInit);
+        const res = await fetch(BITCOIN_PRICE_URL, { priority: "low" } as RequestInit);
         if (!res.ok) return;
-        const data = await res.json();
+        const data = (await res.json()) as BitcoinPriceResponse;
+        if (typeof data.bitcoin?.usd !== "number") return;
         setPrice(data.bitcoin.usd);
-        setChange24h(data.bitcoin.usd_24h_change);
+        setChange24h(data.bitcoin.usd_24h_change ?? null);
       } catch {
         // silently fail
       }
@@ -54,7 +57,6 @@ export default function Navbar() {
   const [resourcesMobileOpen, setResourcesMobileOpen] = useState(false);
   const [resourcesGroupsOpen, setResourcesGroupsOpen] = useState<Record<string, boolean>>({});
   const [scrolled, setScrolled] = useState(false);
-  const [flashKey, setFlashKey] = useState(0);
   const { price, change24h } = useBitcoinPrice();
   const pathname = usePathname();
   const isHome = pathname === "/";
@@ -68,18 +70,16 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [onScroll]);
 
-  // Flash price on update
-  useEffect(() => {
-    if (price !== null) setFlashKey((k) => k + 1);
-  }, [price]);
-
-  // Close mobile menu and desktop dropdown on route change
-  useEffect(() => {
+  // Close mobile menu and desktop dropdown on route change.
+  // Adjusting state during render avoids an extra effect-triggered render.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setMenuOpen(false);
     setResourcesDropdownOpen(false);
     setResourcesMobileOpen(false);
     setResourcesGroupsOpen({});
-  }, [pathname]);
+  }
 
   // Cmd/Ctrl+K to open search; Escape to close dropdown
   useEffect(() => {
@@ -153,7 +153,7 @@ export default function Navbar() {
               <div className="w-16 h-3.5 rounded bg-muted/60 animate-pulse" />
             ) : (
               <>
-                <span key={flashKey} className="price-flash">
+                <span key={price ?? "none"} className="price-flash">
                   ${price.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                 </span>
                 {change24h !== null && (

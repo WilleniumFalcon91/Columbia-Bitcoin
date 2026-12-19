@@ -20,7 +20,7 @@ const BLOCKED_UA_PATTERNS = [
 // This kills probes for CMS/framework backdoors (wp-admin, .env, phpunit, etc.)
 const VALID_API_PATHS = new Set(["/api/og", "/api/btcmap", "/api/meetup-map", "/api/bitcoin-price"]);
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const ua = (req.headers.get("user-agent") ?? "").toLowerCase();
 

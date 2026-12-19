@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org").trim();
+const siteUrl = SITE_URL;
 
 // Static content last updated date — bump when a page's content meaningfully changes
 const LAST_UPDATED = new Date("2026-05-27");

@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import PrivacySection from "@/components/PrivacySection";
 import ResourcesBreadcrumb from "@/components/ResourcesBreadcrumb";
 import RelatedPages from "@/components/RelatedPages";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Bitcoin & Web Privacy Resources",
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   },
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org";
+const siteUrl = SITE_URL;
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -41,7 +43,7 @@ const breadcrumbSchema = {
 export default function PrivacyPage() {
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }} />
       <Navbar />
       <ResourcesBreadcrumb />
         <PrivacySection />

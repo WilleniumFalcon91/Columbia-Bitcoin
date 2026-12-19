@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Bitcoin, Zap, ChevronUp, Mail, Citrus } from "lucide-react";
 import { trackOutboundLink } from "@/lib/analytics";
 import { NOSTR_NPUB, TWITTER_URL, CLUB_ORANGE_URL } from "@/lib/social";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const MEMPOOL_TIP_URL = "https://mempool.space/api/blocks/tip/height";
 
@@ -147,9 +148,9 @@ export default function Footer() {
                 <span>Club Orange</span>
               </a>
               <a
-                href="mailto:btcwrestle2001@protonmail.com"
+                href={`mailto:${CONTACT_EMAIL}`}
                 aria-label="Email us"
-                onClick={() => trackOutboundLink({ url: "mailto:btcwrestle2001@protonmail.com", label: "Email", section: "footer" })}
+                onClick={() => trackOutboundLink({ url: `mailto:${CONTACT_EMAIL}`, label: "Email", section: "footer" })}
                 className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Mail className="w-4 h-4 group-hover:scale-110 transition-transform duration-150" />

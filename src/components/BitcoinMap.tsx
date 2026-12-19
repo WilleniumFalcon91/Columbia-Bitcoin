@@ -188,7 +188,6 @@ export default function BitcoinMap() {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
   return (

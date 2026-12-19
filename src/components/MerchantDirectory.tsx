@@ -193,7 +193,6 @@ export default function MerchantDirectory() {
 
   useEffect(() => {
     let cancelled = false;
-    setStatus("loading");
 
     fetch("/api/btcmap", { signal: AbortSignal.timeout(25_000) })
       .then((res) => {
@@ -214,7 +213,6 @@ export default function MerchantDirectory() {
       });
 
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
   // Derive values from full merchant list

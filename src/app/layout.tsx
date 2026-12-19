@@ -4,6 +4,8 @@ import { Inter, JetBrains_Mono, Source_Serif_4, Monoton, Space_Grotesk } from "n
 import "./globals.css";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
 import PageTransition from "@/components/PageTransition";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL, CONTACT_EMAIL } from "@/lib/site";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -41,7 +43,7 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org").trim();
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -98,7 +100,7 @@ const orgSchema = {
   url: siteUrl,
   description:
     "Free monthly Bitcoin meetup in Columbia, South Carolina. Education, community, and open discussion about Bitcoin.",
-  email: "columbiabitcoin@proton.me",
+  email: CONTACT_EMAIL,
   sameAs: ["https://x.com/ColumbiaBitcoin"],
   location: {
     "@type": "Place",
@@ -119,7 +121,7 @@ const localBusinessSchema = {
   description:
     "Free monthly Bitcoin meetup in Columbia, South Carolina. Join Bitcoiners in the Midlands to learn, discuss, and connect.",
   url: siteUrl,
-  email: "columbiabitcoin@proton.me",
+  email: CONTACT_EMAIL,
   address: {
     "@type": "PostalAddress",
     addressLocality: "West Columbia",
@@ -143,11 +145,11 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(localBusinessSchema) }}
         />
         <PageTransition>{children}</PageTransition>
         <AnalyticsProvider />

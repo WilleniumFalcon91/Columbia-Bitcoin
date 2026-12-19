@@ -141,7 +141,10 @@ function MiniPlayer({
   onPlay,
   onPause, // receives selfId so parent can ignore stale pauses from non-active cards
 }: MiniPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(false);
+  // A card only counts as playing while it is also the active card, so when
+  // another card starts this one reads as paused without a state update.
+  const [playRequested, setPlayRequested] = useState(false);
+  const isPlaying = playRequested && activeId === selfId;
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(clipDuration);
@@ -158,6 +161,9 @@ function MiniPlayer({
     }
   }, []);
 
+  // The rAF loop schedules itself through a ref, since a callback can't
+  // reference its own binding while it is being declared.
+  const tickRef = useRef<() => void>(() => {});
   const tick = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -165,8 +171,11 @@ function MiniPlayer({
     const curr = audio.currentTime;
     setElapsed(curr);
     setProgress((curr / dur) * 100);
-    animFrameRef.current = requestAnimationFrame(tick);
+    animFrameRef.current = requestAnimationFrame(() => tickRef.current());
   }, [clipDuration]);
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
 
   useEffect(() => {
     const audio = new Audio();
@@ -176,7 +185,7 @@ function MiniPlayer({
 
     const onLoadedMetadata = () => setDuration(audio.duration);
     const onEnded = () => {
-      setIsPlaying(false);
+      setPlayRequested(false);
       setProgress(0);
       setElapsed(0);
       cancelRAF();
@@ -198,15 +207,13 @@ function MiniPlayer({
     };
   }, [clipSrc, selfId, cancelRAF, onPause]);
 
-  // Pause when another card starts playing
+  // Stop the audio element when another card starts playing
   useEffect(() => {
-    if (activeId !== selfId && isPlaying) {
+    if (activeId !== selfId) {
       audioRef.current?.pause();
       cancelRAF();
-      setIsPlaying(false);
-      onPause(selfId);
     }
-  }, [activeId, selfId, isPlaying, cancelRAF, onPause]);
+  }, [activeId, selfId, cancelRAF]);
 
   // Restart rAF after tab regains focus
   useEffect(() => {
@@ -226,7 +233,7 @@ function MiniPlayer({
     if (isPlaying) {
       audio.pause();
       cancelRAF();
-      setIsPlaying(false);
+      setPlayRequested(false);
       onPause(selfId);
     } else {
       onPlay(selfId);
@@ -236,7 +243,7 @@ function MiniPlayer({
         setHasError(true);
       });
       animFrameRef.current = requestAnimationFrame(tick);
-      setIsPlaying(true);
+      setPlayRequested(true);
     }
   }, [isPlaying, hasError, selfId, onPlay, onPause, tick, cancelRAF]);
 

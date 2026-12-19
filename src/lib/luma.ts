@@ -2,27 +2,33 @@ export type LumaEvent = {
   title: string;
   date: string;           // e.g. "Saturday, April 26, 2026" — human-readable display
   startDateISO: string;   // ISO 8601 — used in JSON-LD for Google Event rich results
+  endDateISO: string;     // ISO 8601
   time: string;           // e.g. "3:00 PM – 5:00 PM EDT"
   locationName: string;
   address: string;
   description: string;
   url: string;
+  isPast: boolean;        // true once the event has ended — pages hide the date and Event JSON-LD
 };
+
+const DEFAULT_DURATION_MS = 2 * 60 * 60 * 1000;
 
 // Real event details — used as fallback when API key is absent or fetch fails
 export const FALLBACK_EVENT: LumaEvent = {
   title: "Columbia, SC Bitcoin Meetup",
-  date: "Saturday, August 22, 2026",
-  startDateISO: "2026-08-22T15:00:00-04:00",
-  time: "3:00 PM – 5:00 PM EDT",
+  date: "Saturday, December 19, 2026",
+  startDateISO: "2026-12-19T15:00:00-05:00",
+  endDateISO: "2026-12-19T17:00:00-05:00",
+  time: "3:00 PM – 5:00 PM EST",
   locationName: "Savage Craft Ale Works",
   address: "430 Center St, West Columbia, SC 29169",
   description:
     "A casual monthly meetup focused on Bitcoin as a store of value, medium of exchange, and the separation of money and state. We meet on the rooftop. Come build community, grow a circular economy, and make safe peer-to-peer trades.",
-  url: "https://luma.com/zmjuv5s4",
+  url: "https://luma.com/a2bmp8rf",
+  isPast: false,
 };
 
-const LUMA_EVENT_SLUG = "zmjuv5s4";
+const LUMA_EVENT_SLUG = "a2bmp8rf";
 
 function formatLumaDate(isoString: string): string {
   const date = new Date(isoString);
@@ -48,15 +54,28 @@ function formatLumaTime(startIso: string, endIso: string): string {
   return `${start.replace(/ [A-Z]+$/, "")} – ${end}`;
 }
 
-function getStaleAwareFallback(): LumaEvent {
-  if (new Date(FALLBACK_EVENT.startDateISO) < new Date()) {
+// Applied to API results and the fallback alike: once the event has ended,
+// replace the date so the site never advertises a past meetup as upcoming.
+function markIfPast(event: LumaEvent): LumaEvent {
+  if (new Date(event.endDateISO) < new Date()) {
     return {
-      ...FALLBACK_EVENT,
+      ...event,
       date: "Next event — check back soon",
       time: "Check our Signal group for details",
+      isPast: true,
     };
   }
-  return FALLBACK_EVENT;
+  return event;
+}
+
+// Luma sometimes returns a bare slug instead of a full URL.
+function toEventUrl(url: string | undefined): string {
+  if (!url) return FALLBACK_EVENT.url;
+  return /^https?:\/\//.test(url) ? url : `https://luma.com/${url.replace(/^\/+/, "")}`;
+}
+
+function getStaleAwareFallback(): LumaEvent {
+  return markIfPast(FALLBACK_EVENT);
 }
 
 export async function fetchLumaEvent(): Promise<LumaEvent> {
@@ -110,10 +129,18 @@ export async function fetchLumaEvent(): Promise<LumaEvent> {
       geo.postal_code,
     ].filter(Boolean);
 
-    return {
+    const startDateISO = ev.start_at ?? FALLBACK_EVENT.startDateISO;
+    const endDateISO =
+      ev.end_at ??
+      (ev.start_at
+        ? new Date(new Date(ev.start_at).getTime() + DEFAULT_DURATION_MS).toISOString()
+        : FALLBACK_EVENT.endDateISO);
+
+    return markIfPast({
       title: ev.name ?? FALLBACK_EVENT.title,
       date: ev.start_at ? formatLumaDate(ev.start_at) : FALLBACK_EVENT.date,
-      startDateISO: ev.start_at ?? FALLBACK_EVENT.startDateISO,
+      startDateISO,
+      endDateISO,
       time:
         ev.start_at && ev.end_at
           ? formatLumaTime(ev.start_at, ev.end_at)
@@ -126,8 +153,9 @@ export async function fetchLumaEvent(): Promise<LumaEvent> {
           ? addressParts.join(", ")
           : FALLBACK_EVENT.address,
       description: ev.description ?? FALLBACK_EVENT.description,
-      url: ev.url ?? FALLBACK_EVENT.url,
-    };
+      url: toEventUrl(ev.url),
+      isPast: false,
+    });
   } catch (err) {
     console.warn("[luma] fetch failed — using fallback:", err);
     return getStaleAwareFallback();

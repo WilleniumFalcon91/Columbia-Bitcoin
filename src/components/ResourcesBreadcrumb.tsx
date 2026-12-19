@@ -46,7 +46,10 @@ export default function ResourcesBreadcrumb() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  useEffect(() => {
+  // Sync the tab to the route during render (no extra effect-triggered render)
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     const group = SUBNAV_GROUPS.find((g) => g.items.some((item) => item.href === pathname));
     if (group) {
       setActiveTab(group.label);
@@ -55,7 +58,7 @@ export default function ResourcesBreadcrumb() {
     } else if (pathname.startsWith("/resources/philosophy/")) {
       setActiveTab("Philosophy");
     }
-  }, [pathname]);
+  }
 
   // Scroll active tab and pill into view when navigating on mobile
   useEffect(() => {

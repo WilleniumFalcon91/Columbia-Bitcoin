@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 import RevealOnScroll from "./RevealOnScroll";
 import { trackFormStart, trackFormSubmit, trackFormSuccess, trackFormError, trackOutboundLink } from "@/lib/analytics";
 import { NOSTR_NPUB, TWITTER_URL, CLUB_ORANGE_URL } from "@/lib/social";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const FORMSPREE_ID = process.env.NEXT_PUBLIC_FORMSPREE_ID;
 const FORMSPREE_ENDPOINT = FORMSPREE_ID
@@ -53,8 +54,8 @@ const contactChannels: Channel[] = [
   {
     icon: Mail,
     label: "Email",
-    value: "btcwrestle2001@protonmail.com",
-    href: "mailto:btcwrestle2001@protonmail.com",
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
     description: "For press inquiries, partnerships, or speaking proposals",
   },
 ];

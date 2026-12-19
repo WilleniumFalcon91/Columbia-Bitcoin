@@ -5,6 +5,7 @@ import RevealOnScroll from "./RevealOnScroll";
 import { Zap, Copy, CheckCheck, ExternalLink, Heart } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { trackDonationAction } from "@/lib/analytics";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const LIGHTNING_ADDRESS = "Blissfulinspiration519440@getalby.com";
 const LIGHTNING_URI = `lightning:${LIGHTNING_ADDRESS}`;
@@ -191,10 +192,10 @@ export default function DonateSection() {
               <p className="text-muted-foreground text-sm leading-relaxed">
                 We accept on-chain Bitcoin too. Email us at{" "}
                 <a
-                  href="mailto:btcwrestle2001@protonmail.com"
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="text-primary hover:text-primary/80 font-medium"
                 >
-                  btcwrestle2001@protonmail.com
+                  {CONTACT_EMAIL}
                 </a>{" "}
                 and we&apos;ll send you a fresh address. Lightning is preferred for
                 small amounts due to fees.

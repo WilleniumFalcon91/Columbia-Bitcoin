@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import ResourcesBreadcrumb from "@/components/ResourcesBreadcrumb";
 import RelatedPages from "@/components/RelatedPages";
 import { ArrowUpRight } from "lucide-react";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Bitcoin Whitepaper — Bitcoin Philosophy",
@@ -111,7 +113,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://columbiabitcoin.org";
+const siteUrl = SITE_URL;
 
 export default function BitcoinWhitepaperPage() {
   const jsonLd = {
@@ -138,7 +140,7 @@ export default function BitcoinWhitepaperPage() {
 
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <Navbar />
       <ResourcesBreadcrumb />
 

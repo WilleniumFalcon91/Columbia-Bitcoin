@@ -2,7 +2,7 @@
 
 ## Project Type
 
-Single-page or multi-section community/event landing site built with Next.js 14 App Router, TypeScript, and Tailwind CSS. Deployed on Vercel.
+Single-page or multi-section community/event landing site built with Next.js 16 App Router (React 19), TypeScript, and Tailwind CSS. Deployed on Vercel.
 
 ---
 
@@ -10,14 +10,15 @@ Single-page or multi-section community/event landing site built with Next.js 14 
 
 | Layer | Choice | Why |
 |---|---|---|
-| Framework | Next.js 14 App Router | ISR for external data, server components by default, built-in OG image, sitemap, robots |
+| Framework | Next.js 16 App Router | ISR for external data, server components by default, built-in OG image, sitemap, robots |
 | Language | TypeScript (strict) | Type safety for API responses; always define types, never use `any` |
 | Styling | Tailwind CSS v3 + CSS custom properties | Design tokens in `:root` / `.dark`, extended in `tailwind.config.ts` |
 | Fonts | `next/font/google` | Zero CLS, self-hosted, no external network request at runtime |
 | Icons | `lucide-react` | Consistent, tree-shakeable icon set |
 | Analytics | `@vercel/analytics` + Google Analytics | Vercel Analytics for real user metrics; GA via `next/script afterInteractive` |
-| OG Image | `next/og` (`ImageResponse`) | Edge-rendered — keep styles inline, no Tailwind classes or external CSS |
-| Deployment | Vercel | ISR, edge OG image, analytics integration, automatic CI from GitHub push |
+| OG Image | `next/og` (`ImageResponse`) | Node runtime (Edge is deprecated in Next 16) — keep styles inline, no Tailwind classes or external CSS |
+| Deployment | Vercel | ISR, OG image, analytics integration, automatic CI from GitHub push (Node ≥ 20.9) |
+| Linting | ESLint 9 flat config (`eslint.config.mjs`) | `npm run lint` runs `eslint .` — `next lint` was removed in Next 16 |
 
 ---
 
@@ -28,6 +29,19 @@ Single-page or multi-section community/event landing site built with Next.js 14 
 - **Pages with external data**: ISR with `export const revalidate = 3600` (or appropriate interval). Fetch server-side at build/revalidation time — users never wait.
 - **Components**: Server Components by default. Add `"use client"` only when interactivity is required (state, effects, browser APIs, event listeners).
 - **Theme**: Applied via `document.documentElement.classList` toggle. A blocking inline `<script>` in `layout.tsx` reads `localStorage` and sets the `dark` class before React hydrates — eliminates flash of wrong theme.
+
+### Next 16 Conventions
+
+- **Request interception lives in `src/proxy.ts`** (exporting `proxy`), not `middleware.ts`.
+- **`next/dynamic` with `ssr: false` is only allowed in Client Components.** Wrap browser-only components (e.g. Leaflet maps) in a `"use client"` file — see `src/components/LazyMaps.tsx` — and import the wrapper from the server page.
+- **GET route handlers are dynamic by default.** Export `revalidate` to make one ISR (check the build output: `○` with a revalidate time, not `ƒ`).
+- **Next's data cache rejects entries over 2 MB.** For large upstream responses, fetch with `cache: "no-store"` inside `unstable_cache` and cache only the condensed result (see `src/app/api/meetup-map/route.ts`). A bare `no-store` fetch makes the whole route dynamic.
+- **React Compiler lint rules are on** (`react-hooks/set-state-in-effect`, `refs`, `immutability`). Fix the code rather than disabling them: derive values during render, adjust state during render when a prop/pathname changes, and keep self-scheduling callbacks in a ref.
+
+### Shared Constants
+
+- `src/lib/site.ts` — `SITE_URL`, `SITE_ORIGIN`, `CONTACT_EMAIL`. Never hardcode the domain or email elsewhere.
+- `src/lib/jsonLd.ts` — `serializeJsonLd()` for every JSON-LD `<script>` (escapes `<`), and `buildEventJsonLd()` which returns `null` once the event has ended.
 
 ### Design Token System
 
@@ -204,6 +218,9 @@ async headers() {
 - Do not use `any` in TypeScript — define API response types inline or at module level
 - Do not copy unused CSS variables from templates (shadcn `--chart-*`, `--sidebar-*`, etc.)
 - Do not use `dangerouslySetInnerHTML` except for: JSON-LD script tags (server-only data) and the theme blocking script (no user data)
+- Do not hardcode the site URL or contact email — import from `src/lib/site.ts`
+- Do not use raw `JSON.stringify` in JSON-LD `dangerouslySetInnerHTML` — use `serializeJsonLd`
+- Do not trust an upstream `200` blindly — check content-type and shape before using it (Overpass mirrors return HTML error pages with status 200)
 - Do not add Suspense boundaries to ISR pages — the fetch runs at build/revalidation time, not per-request
 
 ---
